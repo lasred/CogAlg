@@ -46,17 +46,17 @@ def run_cogalg(img):
     with tempfile.NamedTemporaryFile(suffix='.npy', delete=False) as f: np.save(f, img)
     try:
         out = subprocess.run([sys.executable, '-W', 'ignore', os.path.join(HERE, 'run_cogalg.py'), f.name],
-                             capture_output=True, text=True, timeout=600)
+                             capture_output=True, text=True, timeout=120)
         if out.returncode: raise RuntimeError(out.stderr.strip().splitlines()[-1])
         return json.loads(out.stdout)
     finally: os.unlink(f.name)
 
 def run_canny(img):  # edge pixels, grouped by connected edge chains
-    cc = cc_label(canny(img, sigma=1.5), connectivity=2)
+    cc = cc_label(canny(img / 255, sigma=1.5), connectivity=2)
     return [np.argwhere(cc == i).tolist() for i in range(1, cc.max() + 1)]
 
 def run_felzenszwalb(img):  # region segmentation; each region's outline is a group
-    seg = felzenszwalb(img, scale=200, sigma=0.8, min_size=20)
+    seg = felzenszwalb(img / 255, scale=200, sigma=0.8, min_size=20)
     b = find_boundaries(seg, mode='inner')
     return [np.argwhere(b & (seg == i)).tolist() for i in np.unique(seg)]
 
@@ -91,6 +91,7 @@ if __name__ == '__main__':
         for m, run in METHODS.items():
             t = time.time()
             try: r = score(run(img), lab); r['err'] = ''
+            except subprocess.TimeoutExpired: r = dict(f1=0., purity=0., groups=0, err='timed out (120s)')
             except Exception as e: r = dict(f1=0., purity=0., groups=0, err=str(e)[:60])
             rows.append(dict(test=name, objects=lab.max(), method=m, secs=time.time() - t, **r))
             print(f"{name:14} {m:13} F1={r['f1']:.2f} purity={r['purity']:.2f} "

@@ -1,0 +1,21 @@
+# CogAlg benchmark
+
+Does CogAlg find and group object boundaries in images where the right answer is known?
+
+`python benchmark/benchmark.py` (needs numpy, scipy, scikit-image, matplotlib, opencv-python-headless)
+
+- **Images:** six 64x64 synthetic shapes (CogAlg's tile size): circle, square, two shapes, three shapes, circle on a gradient, noisy shapes.
+- **Compared with:** Canny edges and Felzenszwalb segmentation, both classic unsupervised methods from the 1980s and 2000s.
+- **Scores:** boundary F1 (points on true outlines, outlines covered; 0-1), purity (each group stays on one object; 0-1), number of groups vs objects.
+
+## Results (branch point b10ca1b, 2026-11-26)
+
+| Test | CogAlg F1 / purity | Canny | Felzenszwalb |
+|---|---|---|---|
+| circle | 0.88 / 1.00 | 1.00 / 1.00 | 0.97 / 1.00 |
+| square | 0.00 (found nothing) | 1.00 / 1.00 | 1.00 / 1.00 |
+| two shapes | 0.89 / 0.85 | 1.00 / 1.00 | 1.00 / 1.00 |
+| three shapes | 0.71 / 0.60 | 1.00 / 1.00 | 1.00 / 1.00 |
+| circle on gradient | 0.95 / 1.00 | 1.00 / 1.00 | 1.00 / 1.00 |
+| noisy shapes | timed out (>120 s) | 1.00 / 1.00 | 0.99 / 1.00 |
+| **average** | **0.57 / 0.58** | **1.00 / 1.00** | **0.99 / 1.00** |
