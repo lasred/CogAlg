@@ -58,3 +58,16 @@ Run on kwcckw `f797095`, 2026-12-03; 3 fresh sets of 60 pictures each:
 | raw pixels | 35% | 40% | 41% | 33% |
 
 CogAlg barely degrades (57% clean, 53-59% in hard conditions) while Hu moments fall from 100% to about 44%. It scores highest under uneven light and clutter, even though the 7-13 pictures per set it fails to describe count as wrong. Most of those failures are one crash: `list.remove(x): x not in list` in `Ft2G` (called from `sum2G`), mostly on triangles.
+
+## Same test with that one crash guarded (scratch patch, not committed to CogAlg)
+
+`agg_recursion.py:473` in `Ft2G`: `N.rim.remove(pL)` changed to `(pL in N.rim) and N.rim.remove(pL)`. CogAlg then describes 57-60 of every 60 pictures. Seeds 4-6 for every condition; all methods on the same pictures:
+
+| Description | clean | noise | uneven light | clutter |
+|---|---|---|---|---|
+| CogAlg (guarded) | 67% (57-73) | **59% (57-62)** | **68% (62-72)** | **67% (57-73)** |
+| HOG | 73% | 58% | 51% | 48% |
+| Hu moments | **100%** | 47% | 43% | 42% |
+| raw pixels | 41% | 40% | 41% | 33% |
+
+Under uneven light and clutter, CogAlg beats HOG on every one of the 3 sets (by 9-30 points) and beats Hu moments by 20+ points. Clean, Hu moments still wins outright.
