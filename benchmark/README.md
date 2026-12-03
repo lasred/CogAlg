@@ -45,3 +45,16 @@ Run on kwcckw `f797095`, 2026-12-03; 3 fresh sets of 60 pictures each:
 | raw pixels | 33-38% | same |
 | HOG (2005) | 68-77% | same |
 | Hu moments (1962) | 100% | same |
+
+## Harder conditions (robustness), kwcckw `f797095`
+
+`COND=noise|gradient|clutter`: grainy picture (noise sigma 15), uneven lighting (a tilted brightness ramp of ±40), or 3 small distractor blobs. Each cell is the average over 3 fresh sets of 60 pictures (seeds 4-6; clean uses seeds 1-4). Range in brackets.
+
+| Description | clean | noise | uneven light | clutter |
+|---|---|---|---|---|
+| CogAlg | 57% (52-62) | 53% (50-55) | **59% (52-73)** | **56% (53-60)** |
+| HOG | 73% (68-77) | **58% (57-58)** | 51% (50-53) | 48% (43-55) |
+| Hu moments | **100%** | 47% (35-55) | 43% (40-47) | 42% (35-53) |
+| raw pixels | 35% | 40% | 41% | 33% |
+
+CogAlg barely degrades (57% clean, 53-59% in hard conditions) while Hu moments fall from 100% to about 44%. It scores highest under uneven light and clutter, even though the 7-13 pictures per set it fails to describe count as wrong. Most of those failures are one crash: `list.remove(x): x not in list` in `Ft2G` (called from `sum2G`), mostly on triangles.

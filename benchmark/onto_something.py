@@ -12,7 +12,7 @@ Descriptions compared, all with zero training:
   Hu moments    - 7 shape moments designed to ignore position, size and rotation (classic, 1962)
 Promising result: CogAlg clearly above raw pixels and near HOG / Hu.
 
-Run:  python benchmark/onto_something.py   (optional env: PER_KIND=20 SEED=1)
+Run:  python benchmark/onto_something.py   (optional env: PER_KIND=20 SEED=1 COND=clean|noise|gradient|clutter)
 """
 import os, sys, json, subprocess
 import numpy as np
@@ -20,6 +20,7 @@ import numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__))
 S, KINDS = 64, ['circle', 'ellipse', 'triangle']
 PER_KIND, SEED = int(os.environ.get('PER_KIND', 10)), int(os.environ.get('SEED', 0))
+COND = os.environ.get('COND', 'clean')  # clean | noise | gradient | clutter
 
 def draw(kind, rng):
     from skimage.draw import disk, ellipse, polygon
@@ -32,7 +33,13 @@ def draw(kind, rng):
     if kind == 'triangle':
         t = a + np.array([0, 2, 4]) * np.pi / 3
         img[polygon(cy + 17 * s * np.sin(t), cx + 17 * s * np.cos(t), shape=img.shape)] = fg
-    return img
+    if COND == 'noise':    img += rng.normal(0, 15, img.shape)                         # grainy picture
+    if COND == 'gradient': img += np.linspace(-40, 40, S)[None, :] * np.cos(a) + np.linspace(-40, 40, S)[:, None] * np.sin(a)  # uneven light
+    if COND == 'clutter':                                                               # 3 small distractor blobs
+        for _ in range(3):
+            y, x = rng.integers(4, S-4, 2)
+            if np.hypot(y-cy, x-cx) > 20: img[disk((y, x), 3, shape=img.shape)] = rng.uniform(150, 240)
+    return np.clip(img, 0, 255)
 
 def dataset(seed=SEED):
     rng = np.random.default_rng(seed)
@@ -79,7 +86,9 @@ def nn_accuracy(labels, descs):
 if __name__ == '__main__':
     if sys.argv[1:2] == ['worker']: worker(sys.argv[2]); sys.exit()
     data = dataset(); labels = [k for k, _ in data]
-    print(f"{len(data)} pictures: {PER_KIND} each of {', '.join(KINDS)}; chance = {1/len(KINDS):.0%}\n")
+    print(f"[{COND}] {len(data)} pictures: {PER_KIND} each of {', '.join(KINDS)}; chance = {1/len(KINDS):.0%}\n")
     for name, f in [('CogAlg', cogalg_desc), ('raw pixels', raw_desc), ('HOG', hog_desc), ('Hu moments', hu_desc)]:
-        acc, n = nn_accuracy(labels, [f(img) for _, img in data])
-        print(f"  {name:11} nearest-neighbour accuracy {acc:4.0%}   (described {n}/{len(data)} pictures)", flush=True)
+        descs = [f(img) for _, img in data]; acc, n = nn_accuracy(labels, descs)
+        miss = {k: sum(d is None for (kk, _), d in zip(data, descs) if kk == k) for k in KINDS}
+        print(f"  {name:11} nearest-neighbour accuracy {acc:4.0%}   (described {n}/{len(data)} pictures; "
+              f"missed {miss})", flush=True)
