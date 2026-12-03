@@ -32,3 +32,16 @@ Does CogAlg find and group object boundaries in images where the right answer is
 | 2 invariance: rotated | rotated ellipse still "same kind" | FAIL: rates ellipse closer to a circle (0.18) than to its rotated copy (0.10) |
 | 3 hierarchy | each pair of nearby shapes becomes one unit | FAIL: deep tree, but only small fragments bridging shapes, no pair units |
 | 4 code merge | merge scorer prefers a near-duplicate function over an unrelated one | PASS: 19 vs -8 (bar 5.7). But no pair of its real functions scores above -6, so nothing ever merges |
+
+# Is it onto something? Zero-training shape sorting
+
+`python benchmark/onto_something.py` (env `PER_KIND=20 SEED=1` for bigger runs). Circles, ellipses and triangles (the shapes CogAlg currently detects), each redrawn with random position, size, rotation and brightness. Score: is each picture's nearest neighbour, by description, the same kind of shape? Chance is 33%. Pictures CogAlg fails to describe count as wrong.
+
+Run on kwcckw `f797095`, 2026-12-03; 3 fresh sets of 60 pictures each:
+
+| Description (no training) | Accuracy | On pictures it described |
+|---|---|---|
+| CogAlg | 52-58% (described 48-52 of 60) | 60-71% |
+| raw pixels | 33-38% | same |
+| HOG (2005) | 68-77% | same |
+| Hu moments (1962) | 100% | same |
