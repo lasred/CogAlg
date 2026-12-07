@@ -87,3 +87,17 @@ Added `segment + Hu` to `onto_something.py`: a pipeline made only of old parts. 
 The old-parts pipeline beats CogAlg by 35-42 points in every condition. CogAlg's robustness compared with HOG and whole-picture Hu is real, but grouping before describing (a known idea) explains it fully. This test shows no added value yet from CogAlg's novel parts (overlap-as-match, derivative hierarchy, learned prediction). CogAlg also varies a few points from run to run on the same pictures (59-68% earlier, 58-62% here).
 
 Also fixed: `nn_accuracy` no longer crashes when a method describes 0 pictures.
+
+## Beyond grouping: tasks aimed at CogAlg's new ideas (`beyond_grouping.py`)
+
+In every task the outline is the same kind, so "cut into regions, then describe the outline" should not win. What separates the classes is either the pattern of change inside a piece (CogAlg keeps differences and compares them again) or how identical pieces are arranged (CogAlg builds graphs of groups). Examples: `beyond_examples.png`. Seeds 4-6, 20 per kind, chance 33%, CogAlg = kwcckw `60c90b2` with the `Ft2G` guard:
+
+| Description | shading (flat / side-lit / dome) | arrangement (3 squares: row / L / triangle) | texture (stripes / checker / dots) |
+|---|---|---|---|
+| CogAlg (guarded) | 66% | **27%** (describes 49/60) | 51% (describes 51/60) |
+| HOG | **69%** | **62%** | 58% |
+| Hu moments (whole picture) | 46% | **62%** | 41% |
+| segment + Hu | 67% | 53% | **61%** |
+| raw pixels | 52% | 37% | 34% |
+
+Even on tasks chosen to favour its new parts, CogAlg does not beat the classics. It ties on shading, trails on texture, and falls below chance on arrangement. The missing pictures are not crashes: on sparse pictures CogAlg returns no frame because it judges nothing worth forming. Caveat: the descriptor is the frame-level summary (`F.dTT`, `kern`). The arrangement may exist inside its graph and get averaged away in that summary. A fairer read would compare the graphs themselves, but CogAlg has no working graph-to-graph comparison at frame level yet.
