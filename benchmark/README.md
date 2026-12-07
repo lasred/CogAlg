@@ -71,3 +71,19 @@ CogAlg barely degrades (57% clean, 53-59% in hard conditions) while Hu moments f
 | raw pixels | 41% | 40% | 41% | 33% |
 
 Under uneven light and clutter, CogAlg beats HOG on every one of the 3 sets (by 9-30 points) and beats Hu moments by 20+ points. Clean, Hu moments still wins outright.
+
+## Control: does CogAlg's edge come from its new ideas, or just from grouping first?
+
+Added `segment + Hu` to `onto_something.py`: a pipeline made only of old parts. Felzenszwalb segmentation (2004) picks the main piece (the largest region not touching the border), then Hu moments (1962) describe its outline. Same pictures, seeds 4-6, 20 per shape, CogAlg = kwcckw `60c90b2` with the `Ft2G` crash guarded:
+
+| Description | clean | noise | uneven light | clutter |
+|---|---|---|---|---|
+| CogAlg (guarded) | 59% | 59% | 62% | 58% |
+| HOG | 73% | 58% | 51% | 48% |
+| Hu moments (whole picture) | 100% | 47% | 43% | 42% |
+| **segment + Hu (old parts only)** | **100%** | **98%** | **96%** | **100%** |
+| raw pixels | 41% | 40% | 41% | 33% |
+
+The old-parts pipeline beats CogAlg by 35-42 points in every condition. CogAlg's robustness compared with HOG and whole-picture Hu is real, but grouping before describing (a known idea) explains it fully. This test shows no added value yet from CogAlg's novel parts (overlap-as-match, derivative hierarchy, learned prediction). CogAlg also varies a few points from run to run on the same pictures (59-68% earlier, 58-62% here).
+
+Also fixed: `nn_accuracy` no longer crashes when a method describes 0 pictures.

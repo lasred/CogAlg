@@ -10,6 +10,9 @@ Descriptions compared, all with zero training:
   raw pixels    - the image itself (should fail: it is not position-invariant)
   HOG           - histogram of edge directions (classic, 2005)
   Hu moments    - 7 shape moments designed to ignore position, size and rotation (classic, 1962)
+  segment + Hu  - old-school pipeline: split the picture into regions (Felzenszwalb, 2004), pick the
+                  main piece (largest region not touching the border), Hu moments of its outline.
+                  Built only from old parts: if CogAlg can't beat this, its edge comes from grouping, not its new ideas.
 Promising result: CogAlg clearly above raw pixels and near HOG / Hu.
 
 Run:  python benchmark/onto_something.py   (optional env: PER_KIND=20 SEED=1 COND=clean|noise|gradient|clutter)
@@ -73,10 +76,21 @@ def hu_desc(img):
     hu = moments_hu(moments_normalized(moments_central(x)))
     return -np.sign(hu) * np.log10(np.abs(hu) + 1e-12)
 
+def seg_hu_desc(img):
+    from skimage.segmentation import felzenszwalb
+    from skimage.measure import moments_central, moments_normalized, moments_hu
+    L = felzenszwalb(img / 255, scale=200, sigma=0.8, min_size=20)
+    border = set(np.r_[L[0], L[-1], L[:, 0], L[:, -1]])
+    inner = [l for l in np.unique(L) if l not in border] or list(np.unique(L))
+    mask = (L == max(inner, key=lambda l: (L == l).sum())).astype(float)
+    hu = moments_hu(moments_normalized(moments_central(mask)))
+    return -np.sign(hu) * np.log10(np.abs(hu) + 1e-12)
+
 # ---------- scoring: leave-one-out nearest neighbour ----------
 
 def nn_accuracy(labels, descs):
     ok = [i for i, d in enumerate(descs) if d is not None and np.all(np.isfinite(d))]
+    if not ok: return 0., 0
     X = np.array([descs[i] for i in ok], float)
     X = (X - X.mean(0)) / (X.std(0) + 1e-9)  # put every number on the same scale
     D = np.linalg.norm(X[:, None] - X[None], axis=2); np.fill_diagonal(D, np.inf)
@@ -87,8 +101,8 @@ if __name__ == '__main__':
     if sys.argv[1:2] == ['worker']: worker(sys.argv[2]); sys.exit()
     data = dataset(); labels = [k for k, _ in data]
     print(f"[{COND}] {len(data)} pictures: {PER_KIND} each of {', '.join(KINDS)}; chance = {1/len(KINDS):.0%}\n")
-    for name, f in [('CogAlg', cogalg_desc), ('raw pixels', raw_desc), ('HOG', hog_desc), ('Hu moments', hu_desc)]:
+    for name, f in [('CogAlg', cogalg_desc), ('raw pixels', raw_desc), ('HOG', hog_desc), ('Hu moments', hu_desc), ('segment + Hu', seg_hu_desc)]:
         descs = [f(img) for _, img in data]; acc, n = nn_accuracy(labels, descs)
         miss = {k: sum(d is None for (kk, _), d in zip(data, descs) if kk == k) for k in KINDS}
-        print(f"  {name:11} nearest-neighbour accuracy {acc:4.0%}   (described {n}/{len(data)} pictures; "
+        print(f"  {name:12} nearest-neighbour accuracy {acc:4.0%}   (described {n}/{len(data)} pictures; "
               f"missed {miss})", flush=True)
